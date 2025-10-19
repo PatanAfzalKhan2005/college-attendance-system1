@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Attendance - 3CST-A</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #2c3e50;
+      color: white;
+      padding: 12px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .container {
+      display: flex;
+      padding: 15px;
+    }
+    .left, .right {
+      background: #fff;
+      padding: 15px;
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .left {
+      flex: 3;
+      margin-right: 10px;
+    }
+    .right {
+      flex: 1.5;
+    }
+    button {
+      background: #2c3e50;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      margin: 5px 5px 5px 0;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #34495e;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 6px;
+      font-size: 13px;
+      text-align: center;
+    }
+    th {
+      background: #ecf0f1;
+    }
+    .subject {
+      color: green;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .summary {
+      margin: 12px 0;
+      font-size: 14px;
+    }
+    .box {
+      padding: 6px;
+      border-radius: 4px;
+      margin: 5px 0;
+      color: white;
+      font-weight: bold;
+      text-align: center;
+    }
+    .presentBox { background: green; }
+    .absentBox { background: red; }
+    .permissionBox { background: orange; }
+    .absent-list {
+      border: 1px solid #ddd;
+      min-height: 50px;
+      padding: 6px;
+      background: #f9f9f9;
+      margin-top: 6px;
+      font-size: 13px;
+    }
+    .footer-btns {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 12px;
+    }
+    #loginBox {
+      max-width: 400px;
+      margin: 80px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      display: none;
+    }
+    #loginBox h2 {
+      text-align: center;
+    }
+    #loginBox input {
+      width: 100%;
+      padding: 8px;
+      margin: 10px 0;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>Madanapalle Institute of Technology and Science</header>
+
+  <!-- LOGIN FORM -->
+  <div id="loginBox">
+    <h2>Faculty Login</h2>
+    <input type="text" id="loginID" placeholder="Faculty ID">
+    <input type="password" id="loginPass" placeholder="Password">
+    <button onclick="handleLogin()">Login</button>
+  </div>
+
+  <!-- MAIN ATTENDANCE PAGE -->
+  <div class="container" id="mainPage" style="display: none;">
+    <div class="left">
+      <div class="controls">
+        <button onclick="markAll('P')">MARK ALL PRESENT</button>
+        <button onclick="markAll('A')">MARK ALL ABSENT</button>
+        <button onclick="markAll('PM')">MARK ALL PERMISSION</button>
+      </div>
+      <table id="attendanceTable">
+        <thead>
+          <tr>
+            <th>Reg No</th>
+            <th>Student Name</th>
+            <th>P</th>
+            <th>A</th>
+            <th>PM</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="right">
+      <div class="subject">23CST108 - ARTIFICIAL INTELLIGENCE</div>
+      <div id="facultyDetails"></div>
+      <p><strong>Date:</strong> <span id="date"></span></p>
+      <p><strong>Period:</strong> 1</p>
+
+      <div class="summary">
+        <div class="box presentBox">Members Present: <span id="presentCount">0%</span> (<span id="presentNum">0</span>)</div>
+        <div class="box absentBox">Members Absent: <span id="absentCount">0%</span> (<span id="absentNum">0</span>)</div>
+        <div class="box permissionBox">Members Permission: <span id="permissionCount">0%</span> (<span id="permissionNum">0</span>)</div>
+      </div>
+
+      <h4>Members Absent:</h4>
+      <div class="absent-list" id="absentList"></div>
+
+      <div class="footer-btns">
+        <button onclick="goBack()">BACK</button>
+        <button onclick="submitAttendance()">SUBMIT</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const FACULTY_CREDENTIALS = {
+      "24695A2801": "Afz@l2005",
+      "24695A2802": "Afz@l2005",
+      "24695A2803": "Afz@l2005"
+    };
+
+    const FACULTY_NAMES = {
+      "24695A2801": "Head of Department",
+      "24695A2802": "Mr. K. Ashok",
+      "24695A2803": "Mr. D. Kasi Vishwanath"
+    };
+
+    const FACULTY_ROLES = {
+      "24695A2801": "Head of Department",
+      "24695A2802": "Main Faculty",
+      "24695A2803": "Event Faculty"
+    };
+
+    const students = [
+      ["23691A2801", "SHAIK ABDUL ALEEM"], ["23691A2802", "INDLA ABHISHEK"],
+      ["23691A2803", "SHAIK ADIL"], ["23691A2804", "PALAKA AKHIL MAHADEV"],
+      ["23691A2805", "SOMSETTI AKHILA"], ["23691A2806", "MULANKAPPA GARI AKHILESWARI"],
+      ["23691A2807", "SYED AMEENA"], ["23691A2808", "VENKATASIVAREDDYGARI AMRUTHA"],
+      ["23691A2809", "MAKA ANILKUMAR REDDY"], ["23691A2810", "DEVARAPALLI ANUSHA"],
+      ["23691A2811", "GANDLA ANUSHA"], ["23691A2812", "RAYARAPU ANUSHA"],
+      ["23691A2813", "MOPURI ASHWINI"], ["23691A2814", "SHAIK ASMA BANU"],
+      ["23691A2815", "CHARALA BABU REDDY"], ["23691A2816", "KAMMARA BHARATH ACHARI"],
+      ["23691A2817", "KAMASANI BHARATH KUMAR"], ["23691A2818", "TAMMINENI MEDARA BHARATH KUMAR"],
+      ["23691A2819", "SOMASEKHAR GARI BHARATHKUMAR"], ["23691A2820", "KUNDELLA CHENNAKESAVULU BHAVANA"],
+      ["23691A2821", "LACHANNAGARI BHAVYA"], ["23691A2822", "BHAVYA PANJURI"],
+      ["23691A2823", "CHERUKUMUDI BRAMHENDRA"], ["23691A2824", "KURAVA CHANDANA"],
+      ["23691A2825", "MEESALA CHANDU PRIYA"], ["23691A2826", "THOTLI CHARAN TEJ REDDY"],
+      ["23691A2827", "RAGIMANI CHITHRA"], ["23691A2828", "DANDURI REVANTH REDDY"],
+      ["23691A2829", "YALLA DEDEEPYA"], ["23691A2830", "MASAPALLI DEEPIKA"],
+      ["23691A2831", "S DEVIKA"], ["23691A2832", "KANNEMADUGU DILEEP KUMAR REDDY"],
+      ["23691A2833", "T DIVYASREE"], ["23691A2834", "SHAIK FAIZAN HUSSAIN"],
+      ["23691A2835", "SHAIK MOHAMMED FASIL"], ["23691A2836", "PALAGIRI MOHAMMED FAZIL"],
+      ["23691A2837", "PALLE GAYATHRI"], ["23691A2838", "RAMABHADRA GEETHIKA"],
+      ["23691A2839", "ACHAMMAGARI GOWTHAMI"], ["23691A2840", "YARRADODDI HANEESHA"],
+      ["23691A2841", "CHINTA HARISH NAIDU"], ["23691A2842", "YERRABALLI HARISH"],
+      ["23691A2843", "BOMMALATA HARSHAVARDHAN"], ["23691A2844", "PEDDASANI HARSHAVARDHAN REDDY"],
+      ["23691A2845", "VADA HARSHAVARDHAN REDDY"], ["23691A2846", "DAYYALA HARSHITHA"],
+      ["23691A2847", "RAYADURGAM HARSHITHA"], ["23691A2848", "TEKULAPALEM HARSHITHA"],
+      ["23691A2849", "ADIMULAM HEMA PRADEEP"], ["23691A2850", "YERRAMREDDY HEMANTH REDDY"],
+      ["23691A2851", "RASAM HEMAVATHI"], ["23691A2852", "SHAIK IRFAN"],
+      ["23691A2853", "CHITTA ISHITHA REDDY"], ["23691A2854", "GARNIMITTA JAGADEESH"],
+      ["23691A2855", "KASA JAYASREE"], ["23691A2856", "SADDALA JAYA CHANDRA"],
+      ["23691A2857", "UGRANAM JAYADEV ROYAL"], ["23691A2858", "HARI JENIN EVANJILIN"],
+      ["23691A2859", "VAKKALA JESHWANTH"], ["23691A2860", "ALLAM JYOTHEESWAR REDDY"],
+      ["23691A2861", "SIVA KARTHIK"], ["23691A2862", "CHANDRA KARTHIKEYA"],
+      ["23691A2863", "SHAIK KASHIFA MUSKAN"], ["23691A2864", "THARIGONDA SHAIK MOHAMMED KHADEER"],
+      ["23691A2865", "KOLA KIRAN KUMAR"], ["23691A2866", "PANJURI KIRAN KUMAR REDDY"],
+      ["24695A2801", "SHAIK ABBAS"], ["24695A2802", "KILARI ABHISEK KUMAR"],
+      ["24695A2803", "KUNIGIRI ABHISHEK"], ["24695A2804", "PATAN AFZAL KHAN"],
+      ["24695A2805", "KUMMARI ASHOK"]
+    ];
+
+    function handleLogin() {
+      const id = document.getElementById("loginID").value.trim();
+      const pwd = document.getElementById("loginPass").value.trim();
+
+      if (FACULTY_CREDENTIALS[id] && FACULTY_CREDENTIALS[id] === pwd) {
+        sessionStorage.setItem("facultyID", id);
+        sessionStorage.setItem("facultyName", FACULTY_NAMES[id]);
+        sessionStorage.setItem("facultyRole", FACULTY_ROLES[id]);
+        location.reload();
+      } else {
+        alert("Invalid credentials");
+      }
+    }
+
+    function checkLogin() {
+      const name = sessionStorage.getItem("facultyName");
+      const role = sessionStorage.getItem("facultyRole");
+
+      if (!name || !role) {
+        document.getElementById("loginBox").style.display = "block";
+      } else {
+        document.getElementById("mainPage").style.display = "flex";
+        document.getElementById("facultyDetails").innerHTML = `
+          <p><strong>Faculty:</strong> ${name}</p>
+          <p><strong>Role:</strong> ${role}</p>
+        `;
+        loadAttendance();
+      }
+    }
+
+    function loadAttendance() {
+      const tbody = document.querySelector("tbody");
+      tbody.innerHTML = "";
+      students.forEach(([reg, name], i) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${reg}</td>
+          <td>${name}</td>
+          <td><input type="radio" name="status${i}" value="P" checked onclick="updateSummary()"></td>
+          <td><input type="radio" name="status${i}" value="A" onclick="updateSummary()"></td>
+          <td><input type="radio" name="status${i}" value="PM" onclick="updateSummary()"></td>
+        `;
+        tbody.appendChild(row);
+      });
+      document.getElementById("date").textContent = new Date().toLocaleDateString();
+      updateSummary();
+    }
+
+    function updateSummary() {
+      let p=0,a=0,pm=0;
+      const absentees=[];
+      students.forEach(([reg,name],i)=>{
+        const val=document.querySelector(`input[name='status${i}']:checked`).value;
+        if(val==='P')p++;
+        if(val==='A'){a++;absentees.push(`${reg} - ${name}`);}
+        if(val==='PM')pm++;
+      });
+      const total=students.length;
+      document.getElementById("presentCount").textContent=`${((p/total)*100).toFixed(0)}%`;
+      document.getElementById("presentNum").textContent=p;
+      document.getElementById("absentCount").textContent=`${((a/total)*100).toFixed(0)}%`;
+      document.getElementById("absentNum").textContent=a;
+      document.getElementById("permissionCount").textContent=`${((pm/total)*100).toFixed(0)}%`;
+      document.getElementById("permissionNum").textContent=pm;
+      document.getElementById("absentList").innerHTML=absentees.join("<br>");
+    }
+
+    function markAll(val){
+      students.forEach((s,i)=>{
+        document.querySelector(`input[name='status${i}'][value='${val}']`).checked=true;
+      });
+      updateSummary();
+    }
+
+    async function submitAttendance() {
+      const data = {
+        subject_code: "23CST108",
+        faculty: sessionStorage.getItem("facultyName"),
+        period: "1",
+        students: students.map(([reg, name], i) => ({
+          reg_no: reg,
+          name: name,
+          status: document.querySelector(`input[name="status${i}"]:checked`).value
+        }))
+      };
+
+      const requestData = {
+        body: JSON.stringify(data)
+      };
+
+      try {
+        const res = await fetch("https://izom3o1vp2.execute-api.ap-south-1.amazonaws.com/dev", {
+          method: "POST",
+          headers: { 
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(requestData)
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+        }
+
+        const result = await res.json();
+        alert(result.message || "Attendance submitted successfully!");
+      } catch (err) {
+        console.error("Submit Error:", err);
+        alert(`Error: ${err.message}`);
+      }
+    }
+
+    function goBack(){
+      alert("Going back...");
+    }
+
+    checkLogin();
+  </script>
+</body>
+</html>
